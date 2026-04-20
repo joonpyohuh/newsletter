@@ -40,24 +40,26 @@ export default function App() {
     setError('')
 
     try {
-      const { error: supabaseError } = await supabase
-        .from('subscribers')
-        .insert([
-          {
-            email: email.trim(),
-            required_consent: requiredChecked,
-            marketing_consent: optionalChecked,
-            subscribed_at: new Date().toISOString(),
-          },
-        ])
+      if (supabase) {
+        const { error: supabaseError } = await supabase
+          .from('subscribers')
+          .insert([
+            {
+              email: email.trim(),
+              required_consent: requiredChecked,
+              marketing_consent: optionalChecked,
+              subscribed_at: new Date().toISOString(),
+            },
+          ])
 
-      if (supabaseError) {
-        if (supabaseError.code === '23505') {
-          setError('이미 구독 중인 이메일이에요.')
-        } else {
-          setError('오류가 발생했어요. 다시 시도해주세요.')
+        if (supabaseError) {
+          if (supabaseError.code === '23505') {
+            setError('이미 구독 중인 이메일이에요.')
+          } else {
+            setError('오류가 발생했어요. 다시 시도해주세요.')
+          }
+          return
         }
-        return
       }
 
       setConfetti(true)
