@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import Confetti from './components/Confetti'
 import VibeCodingCard from './components/VibeCodingCard'
-import { supabase } from './lib/supabase'
 
 function CheckIcon({ checked }) {
   return (
@@ -40,26 +39,26 @@ export default function App() {
     setError('')
 
     try {
-      if (supabase) {
-        const { error: supabaseError } = await supabase
-          .from('subscribers')
-          .insert([
-            {
-              email: email.trim(),
-              required_consent: requiredChecked,
-              marketing_consent: optionalChecked,
-              subscribed_at: new Date().toISOString(),
-            },
-          ])
+      const res = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          required_consent: requiredChecked,
+          marketing_consent: optionalChecked,
+        }),
+      })
 
-        if (supabaseError) {
-          if (supabaseError.code === '23505') {
-            setError('이미 구독 중인 이메일이에요.')
-            return
-          }
-          // 테이블 미생성 등 DB 설정 문제는 콘솔에만 남기고 성공 처리
-          console.warn('Supabase insert warning:', supabaseError.message)
-        }
+      const data = await res.json()
+
+      if (res.status === 409) {
+        setError('이미 구독 중인 이메일이에요.')
+        return
+      }
+
+      if (!res.ok) {
+        setError(data.error || '오류가 발생했어요. 다시 시도해주세요.')
+        return
       }
 
       setConfetti(true)
@@ -67,10 +66,7 @@ export default function App() {
       setTimeout(() => setConfetti(false), 5000)
     } catch (err) {
       console.warn('Subscribe error:', err)
-      // 네트워크 오류여도 UI는 성공 처리 (Supabase 미설정 환경 대응)
-      setConfetti(true)
-      setSuccess(true)
-      setTimeout(() => setConfetti(false), 5000)
+      setError('네트워크 오류가 발생했어요. 잠시 후 다시 시도해주세요.')
     } finally {
       setLoading(false)
     }
